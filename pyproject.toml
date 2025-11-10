@@ -42,7 +42,7 @@ dependencies = [
   "pydantic-extra-types>=2.3.0",
   "pydantic-settings>=2.11,<2.13",
   "sse-starlette>=2.2.0,<4.0.0",
-  "uvicorn[standard]>=0.24",                                                        # adds websockets and uvloop
+  "uvicorn[standard]>=0.24",
   "python-dotenv>=1.0.0",
   "pyserial~=3.5",
   "jsonref>=1.1.0",
@@ -62,8 +62,8 @@ dependencies = [
   "alembic>=1.15.2",
   "onnxruntime",
   "rclone-bin-api>=1.0.4",
-  "wigglecam",                                                                      # to use the imagemessagedataclass, no dependencies in base module
-  "pynng",                                                                          # needs python3-dev package
+  "wigglecam",
+  "pynng",
   "requests",
   "pywin32; platform_system == 'Windows'",
 ]
@@ -76,7 +76,10 @@ commander = 'photobooth.plugins.commander.commander'
 gpio_lights = 'photobooth.plugins.gpio_lights.gpio_lights'
 wled = 'photobooth.plugins.wled.wled'
 filter_pilgram2 = 'photobooth.plugins.filter_pilgram2.filter_pilgram2'
+filter_ai = 'photobooth.plugins.filter_ai.filter_ai'
+filter_faceswap = 'photobooth.plugins.filter_faceswap.filter_faceswap'
 synchronizer_rclone = 'photobooth.plugins.synchronizer_rclone.synchronizer_rclone'
+synchronizer = 'photobooth.plugins.synchronizer.synchronizer'
 
 
 [project.urls]
