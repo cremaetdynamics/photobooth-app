@@ -4,6 +4,7 @@ from typing import cast, get_args
 import pilgram2
 from PIL import Image
 
+from ...services.mediaprocessing.types import ProcessingTarget
 from .. import hookimpl
 from ..base_plugin import BaseFilter
 from .config import FilterPilgram2Config, available_filter
@@ -29,7 +30,7 @@ class FilterPilgram2(BaseFilter[FilterPilgram2Config]):
             return []
 
     @hookimpl
-    def mp_filter_pipeline_step(self, image: Image.Image, plugin_filter: str, preview: bool) -> Image.Image | None:
+    def mp_filter_pipeline_step(self, image: Image.Image, plugin_filter: str, target: ProcessingTarget) -> Image.Image | None:
         filter = self.deunify(plugin_filter)
 
         if filter:  # if anything, then filter, else for None this plugin is not requested, leave.

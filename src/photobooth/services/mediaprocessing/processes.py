@@ -20,27 +20,38 @@ from .steps.collage import MergeCollageStep
 from .steps.image import FillBackgroundStep, ImageFrameStep, ImageMountStep, PluginFilterStep, RemovebgStep, TextStep
 from .steps.multicamera import AlignAsPerCalibrationStep
 from .steps.video import BoomerangStep
+from .types import ProcessingTarget
 
 logger = logging.getLogger(__name__)
 
 
-def process_image_inner(file_in: Path, config: SingleImageProcessing, preview: bool):
+def process_image_inner(
+    file_in: Path | None,
+    config: SingleImageProcessing,
+    target: ProcessingTarget = ProcessingTarget.STILL,
+    image_in: Image.Image | None = None,
+):
     """
     Unified handling of images that are just one single capture: 1pictaken (singleimages) and stills that are used in collages or animation
     Since config is different and also can depend on the current number of the image in the capture sequence,
     the config has to be determined externally.
 
-    Preview is true if we need a quick generation of a preview for filter selection. Used to save CPU
+    target controls processing behavior: STILL=full processing, PREVIEW=lightweight, STREAM=lightweight
     """
 
-    image = Image.open(file_in)
-    ImageOps.exif_transpose(image, in_place=True)  # to correct for any orientation set.
+    if image_in is not None:
+        image = image_in
+    else:
+        if file_in is None:
+            raise ValueError("either file_in or image_in must be given")
+        image = Image.open(file_in)
+        ImageOps.exif_transpose(image, in_place=True)
 
-    context = ImageContext(image, preview)
+    context = ImageContext(image, target)
     steps = []
 
     # assemble pipeline
-    if config.remove_background and not preview:
+    if config.remove_background and target == ProcessingTarget.STILL:
         steps.append(RemovebgStep(model_name=appconfig.mediaprocessing.remove_background_model))
 
     if config.img_background_enable:
@@ -84,7 +95,7 @@ def process_image_inner(file_in: Path, config: SingleImageProcessing, preview: b
 
 
 def process_phase1images(file_in: Path, mediaitem: Mediaitem):
-    manipulated_image = process_image_inner(file_in, SingleImageProcessing(**mediaitem.pipeline_config), preview=False)
+    manipulated_image = process_image_inner(file_in, SingleImageProcessing(**mediaitem.pipeline_config), target=ProcessingTarget.STILL)
 
     ## final: save full result and create scaled versions
     # complete processed version (unprocessed and processed are different here)
@@ -137,7 +148,7 @@ def process_and_generate_collage(files_in: list[Path], mediaitem: Mediaitem):
     canvas = context.canvas
 
     ## phase 2
-    context = ImageContext(canvas, False)
+    context = ImageContext(canvas, ProcessingTarget.STILL)
     steps_phase2: list[PipelineStep[ImageContext]] = []
 
     # assemble pipeline
@@ -196,7 +207,9 @@ def process_and_generate_animation(files_in: list[Path], mediaitem: Mediaitem):
     shutil.copy2(mediaitem.unprocessed, mediaitem.processed)
 
 
-def process_wigglegram_inner(files_in: list[Path], config: MulticameraProcessing, preview: bool) -> list[Image.Image]:
+def process_wigglegram_inner(
+    files_in: list[Path], config: MulticameraProcessing, target: ProcessingTarget = ProcessingTarget.STILL
+) -> list[Image.Image]:
     ## stage: merge captured images and predefined to one image with transparency
     multicamera_images: list[Image.Image] = [Image.open(image_in) for image_in in files_in]
 
@@ -217,7 +230,7 @@ def process_wigglegram_inner(files_in: list[Path], config: MulticameraProcessing
 def process_and_generate_wigglegram(files_in: list[Path], mediaitem: Mediaitem):
     # get config from mediaitem, that is passed as json dict (model_dump) along with it
     config = MulticameraProcessing(**mediaitem.pipeline_config)
-    manipulated_image = process_wigglegram_inner(files_in, config, preview=False)
+    manipulated_image = process_wigglegram_inner(files_in, config, target=ProcessingTarget.STILL)
 
     ## finalize, create sequence and save
     # sequence like 1-2-3-4-3-2-restart

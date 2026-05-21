@@ -66,6 +66,8 @@ dependencies = [
   "pynng",
   "requests",
   "pywin32; platform_system == 'Windows'",
+  "google-genai",
+  "mediapipe",
 ]
 
 [project.scripts]
@@ -73,14 +75,14 @@ photobooth = "photobooth.__main__:main"
 
 [project.entry-points.photobooth11]
 commander = 'photobooth.plugins.commander.commander'
-gpio_lights = 'photobooth.plugins.gpio_lights.gpio_lights'
-wled = 'photobooth.plugins.wled.wled'
-filter_pilgram2 = 'photobooth.plugins.filter_pilgram2.filter_pilgram2'
-filter_faceswap = 'photobooth.plugins.filter_faceswap.filter_faceswap'
 filter_ai = 'photobooth.plugins.filter_ai.filter_ai'
-filter_faceswap = 'photobooth.plugins.filter_faceswap.filter_faceswap'
+filter_faceswap = 'photobooth.plugins.filter_faceswap.filter_faceswap' 
+filter_pilgram2 = 'photobooth.plugins.filter_pilgram2.filter_pilgram2'
+gpio_lights = 'photobooth.plugins.gpio_lights.gpio_lights'
 synchronizer_rclone = 'photobooth.plugins.synchronizer_rclone.synchronizer_rclone'
-synchronizer = 'photobooth.plugins.synchronizer.synchronizer'
+wled = 'photobooth.plugins.wled.wled'
+# synchronizer disabled (module not found)
+# synchronizer = 'photobooth.plugins.synchronizer.synchronizer'
 
 
 [project.urls]

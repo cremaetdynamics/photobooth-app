@@ -5,11 +5,13 @@ import numpy as np
 import numpy.typing as npt
 from PIL import Image
 
+from .types import ProcessingTarget
+
 
 @dataclass
 class ImageContext:
     image: Image.Image
-    preview: bool = False
+    target: ProcessingTarget = ProcessingTarget.STILL
 
 
 @dataclass

@@ -15,6 +15,7 @@ from .acquisition import AcquisitionService
 from .base import BaseService
 from .collection import MediacollectionService
 from .config.groups.actions import MultiImageJobControl
+from .mediaprocessing.steps.image import PluginFilters
 from .information import InformationService
 from .processor.animation import JobModelAnimation
 from .processor.base import Capture, JobModelBase
@@ -201,8 +202,19 @@ class ProcessingService(BaseService):
         ## preflight checks
         self._check_occupied()
 
+        configuration_set = getattr(appconfig.actions, action_type)[action_index]
+        stream_filter = self._acquisition_service.get_stream_filter()
+        if stream_filter and stream_filter != "original" and hasattr(configuration_set.processing, "image_filter"):
+            configuration_set = configuration_set.model_copy(
+                update={
+                    "processing": configuration_set.processing.model_copy(
+                        update={"image_filter": PluginFilters(stream_filter)}
+                    )
+                }
+            )
+
         jobmodel = ACTION_TO_MODEL[action_type](
-            configuration_set=getattr(appconfig.actions, action_type)[action_index],
+            configuration_set=configuration_set,
             acquisition_service=self._acquisition_service,
         )
 

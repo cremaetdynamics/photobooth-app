@@ -4,6 +4,7 @@ manage up to two photobooth-app backends in this module
 
 import dataclasses
 import logging
+import threading
 import time
 from functools import cache
 from importlib import import_module
@@ -18,6 +19,9 @@ from ..plugins import pm as pluggy_pm
 from .backends.abstractbackend import AbstractBackend
 from .backends.encoder.video import SoftwareVideoRecorder
 from .base import BaseService
+from .mediaprocessing.context import ImageContext
+from .mediaprocessing.steps.image import PluginFilters, PluginFilterStep
+from .mediaprocessing.types import ProcessingTarget
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +32,8 @@ class AcquisitionService(BaseService):
 
         self._backends: list[AbstractBackend] = []
         self._recorder: SoftwareVideoRecorder | None = None
+        self._stream_filter: str | None = None
+        self._stream_filter_lock: threading.Lock = threading.Lock()
 
     def start(self):
         super().start()
@@ -75,7 +81,10 @@ class AcquisitionService(BaseService):
 
         super().stopped()
 
-    def _get_backend(self, index_type: Literal["index_backend_stills", "index_backend_video", "index_backend_multicam"]) -> AbstractBackend:
+    def _get_backend(
+        self,
+        index_type: Literal["index_backend_stills", "index_backend_video", "index_backend_multicam"],
+    ) -> AbstractBackend:
         index = getattr(appconfig.backends, index_type)
 
         try:
@@ -115,9 +124,7 @@ class AcquisitionService(BaseService):
 
     def gen_stream(self, index_device: int = 0, index_subdevice: int = 0):
         """
-        yield jpeg images to stream to client (if not created otherwise)
-        this function may be overriden by backends, but this is the default one
-        relies on the backends implementation of _wait_for_lores_image to return a buffer
+        Generate a stream of image frames.
         """
         if not appconfig.backends.enable_livestream:
             logger.warning("livestream is disabled.")
@@ -140,6 +147,12 @@ class AcquisitionService(BaseService):
                 self._backends[index_device].restart()
 
                 time.sleep(0.5)  # rate limit if it fails
+
+            # Apply stream filter if set (fast path: no filter = no decode)
+            with self._stream_filter_lock:
+                stream_filter = self._stream_filter
+            if stream_filter and stream_filter != "original":
+                output_jpeg_bytes = self._process_stream_frame(output_jpeg_bytes, stream_filter)
 
             yield output_jpeg_bytes
 
@@ -229,6 +242,26 @@ class AcquisitionService(BaseService):
         """
         self.signalbackend_configure_optimized_for_idle()
 
+    def set_stream_filter(self, filter_name: str | None):
+        with self._stream_filter_lock:
+            self._stream_filter = filter_name
+
+    def get_stream_filter(self) -> str | None:
+        with self._stream_filter_lock:
+            return self._stream_filter
+
+    def _process_stream_frame(self, jpeg_bytes: bytes, filter_name: str) -> bytes:
+        image = Image.open(BytesIO(jpeg_bytes))
+        plugin_filter = PluginFilters(filter_name)
+        step = PluginFilterStep(plugin_filter)
+
+        context = ImageContext(image, ProcessingTarget.STREAM)
+        step(context, lambda ctx: None)
+        manipulated_image = context.image.convert("RGB") if context.image.mode in ("RGBA", "P") else context.image
+        buffer = BytesIO()
+        manipulated_image.save(buffer, format="jpeg", quality=70, optimize=False)
+        return buffer.getvalue()
+
     @staticmethod
     def _import_backend(backend: str):
         # dynamic import of backend
@@ -242,7 +275,11 @@ class AcquisitionService(BaseService):
 
     @staticmethod
     @cache
-    def _substitute_image(caption: str = "Error", message: str = "Something happened!", mirror: bool = False) -> bytes:
+    def _substitute_image(
+        caption: str = "Error",
+        message: str = "Something happened!",
+        mirror: bool = False,
+    ) -> bytes:
         """Create a substitute image in case the stream fails.
         The image shall clarify some error occured to the user while trying to recover.
 

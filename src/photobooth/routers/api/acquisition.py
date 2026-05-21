@@ -10,6 +10,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from ...appconfig import appconfig
 from ...container import container
+from ...services.config.models.models import PluginFilters
 from ...utils.helper import filenames_sanitize
 
 logger = logging.getLogger(__name__)
@@ -41,10 +42,14 @@ async def wrap_iter(iterable: Generator[bytes, Any, None]) -> AsyncGenerator[byt
 
 
 @router.websocket("/stream")
-async def websocket_endpoint(websocket: WebSocket, index_device: int = 0, index_subdevice: int = 0):
+async def websocket_endpoint(
+    websocket: WebSocket, index_device: int = 0, index_subdevice: int = 0
+):
     await websocket.accept()
 
-    async for frame in wrap_iter(container.acquisition_service.gen_stream(index_device, index_subdevice)):
+    async for frame in wrap_iter(
+        container.acquisition_service.gen_stream(index_device, index_subdevice)
+    ):
         try:
             await websocket.send_bytes(frame)
         except WebSocketDisconnect as exc:
@@ -54,7 +59,6 @@ async def websocket_endpoint(websocket: WebSocket, index_device: int = 0, index_
             logger.info(f"error sending data: {exc}")
             break
     else:
-        # when for ends (None is returned/stream break), close the connection server side so client can retry connecting)
         try:
             await websocket.close(code=1001, reason="backend stopped delivering")
         except Exception as exc:
@@ -67,15 +71,31 @@ def video_stream(index_device: int = 0, index_subdevice: int = 0):
         raise HTTPException(status.HTTP_405_METHOD_NOT_ALLOWED, "preview not enabled")
 
     def gen_multipart():
-        for jpeg_bytes in container.acquisition_service.gen_stream(index_device, index_subdevice):
-            yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg_bytes + b"\r\n\r\n")
+        for jpeg_bytes in container.acquisition_service.gen_stream(
+            index_device, index_subdevice
+        ):
+            yield (
+                b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+                + jpeg_bytes
+                + b"\r\n\r\n"
+            )
 
     try:
-        headers = {"Age": "0", "Cache-Control": "no-cache, private", "Pragma": "no-cache"}
-        return StreamingResponse(content=gen_multipart(), headers=headers, media_type="multipart/x-mixed-replace; boundary=frame")
+        headers = {
+            "Age": "0",
+            "Cache-Control": "no-cache, private",
+            "Pragma": "no-cache",
+        }
+        return StreamingResponse(
+            content=gen_multipart(),
+            headers=headers,
+            media_type="multipart/x-mixed-replace; boundary=frame",
+        )
     except Exception as exc:
         logger.exception(exc)
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"preview failed: {exc}") from exc
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR, f"preview failed: {exc}"
+        ) from exc
 
 
 @router.get("/still")
@@ -85,7 +105,10 @@ def api_still_get():
         return FileResponse(file, filename=file.name)
     except Exception as exc:
         logger.exception(exc)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"something went wrong, Exception: {exc}") from exc
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"something went wrong, Exception: {exc}",
+        ) from exc
 
 
 @router.get("/multicam")
@@ -94,17 +117,24 @@ def api_multicam_get() -> list[Path]:
         return container.acquisition_service.wait_for_multicam_files()
     except Exception as exc:
         logger.exception(exc)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"something went wrong, Exception: {exc}") from exc
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"something went wrong, Exception: {exc}",
+        ) from exc
 
 
 @router.get("/multicam/{file_path:path}")
 def api_multicam_loadfile_get(file_path: Path):
     filepath_sanitized = filenames_sanitize(file_path)
-    return FileResponse(filepath_sanitized, filename=filepath_sanitized.name)  # cannot catch exceptions here since async internally.
+    return FileResponse(
+        filepath_sanitized, filename=filepath_sanitized.name
+    )  # cannot catch exceptions here since async internally.
 
 
 @router.get("/mode/{mode}", status_code=status.HTTP_202_ACCEPTED)
-def api_cmd_aquisition_capturemode_get(mode: Literal["preview", "capture", "video", "idle"] = "preview"):
+def api_cmd_aquisition_capturemode_get(
+    mode: Literal["preview", "capture", "video", "idle"] = "preview",
+):
     """set backends to preview or capture mode (usually automatically switched as needed by processingservice)"""
     if mode == "capture":
         container.acquisition_service.signalbackend_configure_optimized_for_hq_capture()
@@ -114,3 +144,26 @@ def api_cmd_aquisition_capturemode_get(mode: Literal["preview", "capture", "vide
         container.acquisition_service.signalbackend_configure_optimized_for_video()
     elif mode == "idle":
         container.acquisition_service.signalbackend_configure_optimized_for_idle()
+
+
+@router.put("/stream/filter")
+def api_set_stream_filter(filter: str):
+    try:
+        PluginFilters(filter)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_406_NOT_ACCEPTABLE, detail=f"Filter not available, error: {exc}") from exc
+
+    container.acquisition_service.set_stream_filter(filter)
+    return {"filter": filter}
+
+
+@router.delete("/stream/filter")
+def api_clear_stream_filter():
+    container.acquisition_service.set_stream_filter(None)
+    return {"filter": None}
+
+
+@router.get("/stream/filter")
+def api_get_stream_filter():
+    current = container.acquisition_service.get_stream_filter()
+    return {"filter": current}

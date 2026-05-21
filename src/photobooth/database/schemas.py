@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,3 +36,4 @@ class MediaitemPublic(BaseModel):
     processed: Path
 
     show_in_gallery: bool
+    pipeline_config: dict[str, Any] | None = None

@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Current File",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Photobooth Web Server",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "photobooth",
+      "justMyCode": false,
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PHOTOBOOTH_CONFIG_DIR": "${workspaceFolder}/../photobooth-data"
+      }
+    }
+  ]
+}

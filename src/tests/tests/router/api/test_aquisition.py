@@ -133,3 +133,26 @@ def test_capture_multicamera(client: TestClient):
         assert response_download.status_code == 200
         with Image.open(io.BytesIO(response_download.content)) as img:
             img.verify()
+
+
+def test_stream_filter_set_get_clear(client: TestClient):
+    response = client.put("/aquisition/stream/filter?filter=original")
+    assert response.status_code == 200
+    assert response.json() == {"filter": "original"}
+
+    response = client.get("/aquisition/stream/filter")
+    assert response.status_code == 200
+    assert response.json() == {"filter": "original"}
+
+    response = client.delete("/aquisition/stream/filter")
+    assert response.status_code == 200
+    assert response.json() == {"filter": None}
+
+    response = client.get("/aquisition/stream/filter")
+    assert response.status_code == 200
+    assert response.json() == {"filter": None}
+
+
+def test_stream_filter_invalid(client: TestClient):
+    response = client.put("/aquisition/stream/filter?filter=invalidfilterthatdoesnotexist")
+    assert response.status_code == 406

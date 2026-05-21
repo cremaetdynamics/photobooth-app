@@ -17,6 +17,7 @@ from statemachine import Event, State
 
 from ..database.types import MediaitemTypes
 from ..models.genericstats import GenericStats
+from ..services.mediaprocessing.types import ProcessingTarget
 
 pm = pluggy.PluginManager("photobooth-app")
 hookspec = pluggy.HookspecMarker("photobooth-app")
@@ -103,7 +104,7 @@ class PluginAcquisitionSpec:
 
 class PluginMediaprocessingSpec:
     @hookspec(firstresult=True)  # apply image filter
-    def mp_filter_pipeline_step(self, image: Image.Image, plugin_filter: Enum, preview: bool) -> Image.Image: ...
+    def mp_filter_pipeline_step(self, image: Image.Image, plugin_filter: Enum, target: ProcessingTarget) -> Image.Image: ...
 
     @hookspec  # gather all avail filter provided by plugins
     def mp_avail_filter(self) -> list[str]: ...

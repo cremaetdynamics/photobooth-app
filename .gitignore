@@ -1,4 +1,3 @@
-
 # ignore user folders
 /config
 /cache
@@ -11,11 +10,11 @@
 /recycle
 /plugins
 
-
-# python files
+# Python files
 __pycache__
+*.pyc
 
-# env to preconfigure photobooth
+# Environment files
 .env
 .env.*
 
@@ -26,18 +25,18 @@ junit/*
 /tests_tmp
 .benchmarks/
 
-# build backends
+# Build backends
 dist/*
 
-
+# Frontend build output (from quasar build)
+src/web/frontend/*
 
 # ignore .DS_Store files in macos
 .DS_Store
 
-
+# Generated files
 diagram_ProcessingPicture.png
 openapi.json
 
 # testing
 /experimental
-

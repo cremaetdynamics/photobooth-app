@@ -11,6 +11,7 @@ from ...container import container
 from ...services.backends.wigglecam import CALIBRATION_DATA_PATH
 from ...services.config.groups.actions import MulticameraProcessing
 from ...services.mediaprocessing.processes import process_wigglegram_inner
+from ...services.mediaprocessing.types import ProcessingTarget
 from ...utils.helper import filenames_sanitize
 from ...utils.multistereo_calibration.algorithms.simple import SimpleCalibrationUtil
 from ...utils.multistereo_calibration.charuco_board import generate_board, get_detector
@@ -100,7 +101,7 @@ def api_get_result():
     try:
         config = MulticameraProcessing()
         files_to_process = container.acquisition_service.wait_for_multicam_files()
-        images_processed = process_wigglegram_inner(files_in=files_to_process, config=config, preview=False)
+        images_processed = process_wigglegram_inner(files_in=files_to_process, config=config, target=ProcessingTarget.STILL)
 
         for img in images_processed:
             img.thumbnail((500, 500))

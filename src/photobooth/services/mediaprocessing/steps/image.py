@@ -56,7 +56,7 @@ class PluginFilterStep(PipelineStep):
             manipulated_image = pm.hook.mp_filter_pipeline_step(
                 image=context.image.copy(),
                 plugin_filter=self.plugin_filter.value,
-                preview=context.preview,
+                target=context.target,
             )
         except Exception as exc:
             raise PipelineError(f"plugin filter error: {exc}") from exc

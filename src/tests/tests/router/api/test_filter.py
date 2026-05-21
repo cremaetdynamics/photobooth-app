@@ -89,6 +89,24 @@ def test_preview_filter_nonexistentfilter(client: TestClient):
     assert response.status_code == 406
 
 
+def test_preview_filter_without_mediaitem_id_original(client: TestClient):
+    response = client.get("/filter/preview?filter=original")
+
+    assert response.status_code == 200
+
+    try:
+        with Image.open(io.BytesIO(response.content)) as img:
+            img.verify()
+    except Exception as exc:
+        raise AssertionError(f"preview filter did not return valid image bytes, {exc}") from exc
+
+
+def test_preview_filter_without_mediaitem_id_invalid(client: TestClient):
+    response = client.get("/filter/preview?filter=FilterPilgram2.theresnofilterlikethis")
+
+    assert response.status_code == 406
+
+
 def test_apply_filter_nonexistentfilter(client: TestClient):
     # get the newest mediaitem
     mediaitem = container.mediacollection_service.get_item_latest()

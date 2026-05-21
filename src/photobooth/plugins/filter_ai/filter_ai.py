@@ -4,6 +4,7 @@ from io import BytesIO
 from google import genai
 from PIL import Image
 
+from ...services.mediaprocessing.types import ProcessingTarget
 from .. import hookimpl
 from ..base_plugin import BaseFilter
 from .config import AiFilter, FilterAiConfig
@@ -26,15 +27,15 @@ class FilterAi(BaseFilter[FilterAiConfig]):
         return self.mp_avail_filter()
 
     @hookimpl
-    def mp_filter_pipeline_step(self, image: Image.Image, plugin_filter: str, preview: bool) -> Image.Image | None:
+    def mp_filter_pipeline_step(self, image: Image.Image, plugin_filter: str, target: ProcessingTarget) -> Image.Image | None:
         # Resolve filter name.
         filter_name = self.deunify(plugin_filter)
         if not filter_name:
             return None
 
-        # Skip AI processing for preview images.
-        if preview:
-            logger.debug(f"Skipping AI filter {filter_name} on preview image")
+        # Skip AI processing for preview/stream images.
+        if target != ProcessingTarget.STILL:
+            logger.debug(f"Skipping AI filter {filter_name} on non-still image")
             return image
 
         # Find AI filter configuration.
