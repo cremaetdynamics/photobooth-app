@@ -9,6 +9,7 @@
     "./src/tests/"
   ],
   "[python]": {
+    "editor.rulers": [100],
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
       "source.fixAll": "explicit",
