@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Literal
 
 import cv2
 
+from ...appconfig import appconfig
 from ...utils.helper import filename_str_time
 from ..config.groups.cameras import GroupCameraV4l2
 from .abstractbackend import AbstractBackend, GeneralBytesResult
@@ -176,7 +177,7 @@ class WebcamV4lBackend(AbstractBackend):
 
             h, w = frame.height, frame.width
             yuv = frame.array.tobytes()  # ensure contiguous bytes
-            encoded = turbojpeg.encode_from_yuv(yuv, h, w, quality=90)
+            encoded = turbojpeg.encode_from_yuv(yuv, h, w, quality=appconfig.mediaprocessing.encode_quality_stream)
             assert isinstance(encoded, bytes), "Expected bytes from turbojpeg.encode"
             return encoded
         elif self._fmt_pixel_format == linuxpy_video_device.PixelFormat.YUYV:  # v4l raw int enum 16  YUV 4:2:2
@@ -185,7 +186,7 @@ class WebcamV4lBackend(AbstractBackend):
             # turbojpeg.encode_from_yuv would be most efficient but needs planar data YUV, but webcam YUVY is non-planar.
             # cv2 to convert to planar YUV would be most efficient but is not avail :(
             bgr = cv2.cvtColor(data, cv2.COLOR_YUV2BGR_YUYV)
-            encoded = turbojpeg.encode(bgr, quality=90)
+            encoded = turbojpeg.encode(bgr, quality=appconfig.mediaprocessing.encode_quality_stream)
             assert isinstance(encoded, bytes), "Expected bytes from turbojpeg.encode"
             return encoded
         else:

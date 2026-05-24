@@ -17,7 +17,7 @@ except Exception:
     print("cannot find turbojpeg lib, falling back to slower pillow scale algorithm. If you want to use turbojpeg install the library.")
 
 
-def resize_jpeg_pillow(filepath_in: Path, filepath_out: Path, scaled_min_length: int):
+def resize_jpeg_pillow(filepath_in: Path, filepath_out: Path, scaled_min_length: int, quality: int = 85):
     """scale a jpeg buffer to another buffer using pillow"""
 
     image = Image.open(filepath_in)
@@ -37,10 +37,10 @@ def resize_jpeg_pillow(filepath_in: Path, filepath_out: Path, scaled_min_length:
     ImageOps.exif_transpose(image, in_place=True)
 
     # encode to jpeg again
-    image.save(filepath_out, quality=85)
+    image.save(filepath_out, quality=quality)
 
 
-def resize_jpeg_turbojpeg(filepath_in: Path, filepath_out: Path, scaled_min_length: int):
+def resize_jpeg_turbojpeg(filepath_in: Path, filepath_out: Path, scaled_min_length: int, quality: int = 85):
     assert turbojpeg is not None
 
     with open(filepath_in, "rb") as file_in:
@@ -60,7 +60,7 @@ def resize_jpeg_turbojpeg(filepath_in: Path, filepath_out: Path, scaled_min_leng
         logger.warning("scale factor bigger than 1 - consider optimize config, usually images shall shrink, resizing skipped")
         buffer_out = jpeg_bytes_in
     else:
-        buffer_out = turbojpeg.scale_with_quality(jpeg_bytes_in, scaling_factor=list(turbojpeg.scaling_factors)[index], quality=85)
+        buffer_out = turbojpeg.scale_with_quality(jpeg_bytes_in, scaling_factor=list(turbojpeg.scaling_factors)[index], quality=quality)
 
     with open(filepath_out, "wb") as file_out:
         file_out.write(buffer_out)
@@ -70,21 +70,21 @@ def resize_jpeg_turbojpeg(filepath_in: Path, filepath_out: Path, scaled_min_leng
     piexif.insert(piexif.dump(piexif.load(str(filepath_in))), str(filepath_out))
 
 
-def resize_jpeg(filepath_in: Path, filepath_out: Path, scaled_min_length: int):
+def resize_jpeg(filepath_in: Path, filepath_out: Path, scaled_min_length: int, quality: int = 85):
     if turbojpeg:
-        resize_jpeg_turbojpeg(filepath_in, filepath_out, scaled_min_length)
+        resize_jpeg_turbojpeg(filepath_in, filepath_out, scaled_min_length, quality)
     else:
-        resize_jpeg_pillow(filepath_in, filepath_out, scaled_min_length)
+        resize_jpeg_pillow(filepath_in, filepath_out, scaled_min_length, quality)
 
 
-def resize_animation_pillow(filepath_in: Path, filepath_out: Path, scaled_min_length: int):
+def resize_animation_pillow(filepath_in: Path, filepath_out: Path, scaled_min_length: int, quality: int = 85):
     """Scale an animated image sequence (GIF/WebP/AVIF) and preserve frame durations."""
 
     # format specific optimizations:
     FORMAT_OPTIONS = {
         ".gif": {"optimize": True},
-        ".webp": {"quality": 85, "method": 0, "lossless": False},
-        ".avif": {"quality": 85, "speed": 10, "lossless": False},
+        ".webp": {"quality": quality, "method": 0, "lossless": False},
+        ".avif": {"quality": quality, "speed": 10, "lossless": False},
     }
     try:
         format_params = FORMAT_OPTIONS[filepath_out.suffix.lower()]
@@ -168,7 +168,7 @@ def resize_mp4(filepath_in: Path, filepath_out: Path, scaled_min_length: int):
     output_container.close()
 
 
-def resize(filepath_in: Path, filepath_out: Path, scaled_min_length: int) -> None:
+def resize(filepath_in: Path, filepath_out: Path, scaled_min_length: int, quality: int = 85) -> None:
     assert isinstance(filepath_in, Path)
     assert isinstance(filepath_out, Path)
 
@@ -177,9 +177,9 @@ def resize(filepath_in: Path, filepath_out: Path, scaled_min_length: int) -> Non
     # logger.debug(f"resize {filepath_in} to length {scaled_min_length}, save in {filepath_out}")
 
     if suffix.lower() in (".jpg", ".jpeg"):
-        resize_jpeg(filepath_in, filepath_out, scaled_min_length)
+        resize_jpeg(filepath_in, filepath_out, scaled_min_length, quality)
     elif suffix.lower() in (".gif", ".webp", ".avif"):
-        resize_animation_pillow(filepath_in, filepath_out, scaled_min_length)
+        resize_animation_pillow(filepath_in, filepath_out, scaled_min_length, quality)
     elif suffix.lower() == ".mp4":
         resize_mp4(filepath_in, filepath_out, scaled_min_length)
     else:

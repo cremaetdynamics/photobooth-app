@@ -176,6 +176,7 @@ class Cache:
                             filepath_in=item.processed if processed else item.unprocessed,
                             filepath_out=cacheditem_new.filepath,
                             scaled_min_length=dimension_pixel,
+                            quality=appconfig.mediaprocessing.encode_quality_scaled,
                         )
 
                     session.add(cacheditem_new)

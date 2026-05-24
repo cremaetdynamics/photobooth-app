@@ -63,3 +63,35 @@ class GroupMediaprocessing(BaseModel):
         default="mp4",
         description="Format in which wigglegrams are stored. MP4 is recommended for quality and filesize as well as compatibility. WebP/AVIF are recommended over MP4 and GIF but still lack support sharing via WhatsApp. GIF is lower quality (max 256 colors), more compute intensive to encode but offers best compatibility. GIF is deprecated here.",
     )
+
+    encode_quality_full: int = Field(
+        default=90,
+        ge=10,
+        le=100,
+        json_schema_extra={"ui_schema_extra": {"slider": True}},
+        description="JPEG/WebP/AVIF quality for final processed images (full still, collage, animation). Higher values produce larger files with better quality.",
+    )
+
+    encode_quality_scaled: int = Field(
+        default=85,
+        ge=10,
+        le=100,
+        json_schema_extra={"ui_schema_extra": {"slider": True}},
+        description="JPEG/WebP/AVIF quality for scaled/cached versions (preview, thumbnail). Balances quality and file size for faster loading.",
+    )
+
+    encode_quality_stream: int = Field(
+        default=85,
+        ge=10,
+        le=100,
+        json_schema_extra={"ui_schema_extra": {"slider": True}},
+        description="JPEG quality for live stream frames from webcam backends. Controls the quality of frames sent to the client during the live preview.",
+    )
+
+    encode_quality_filter_preview: int = Field(
+        default=80,
+        ge=10,
+        le=100,
+        json_schema_extra={"ui_schema_extra": {"slider": True}},
+        description="JPEG quality for filter preview images shown in the admin panel and filter selection UI.",
+    )

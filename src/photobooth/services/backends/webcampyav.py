@@ -15,6 +15,7 @@ from av.codec.codec import UnknownCodecError
 from av.video.reformatter import Interpolation, VideoReformatter
 from simplejpeg import encode_jpeg_yuv_planes
 
+from ...appconfig import appconfig
 from ...utils.helper import filename_str_time
 from ...utils.resilientservice import PermanentFault
 from ...utils.stoppablethread import StoppableThread
@@ -192,7 +193,7 @@ class WebcamPyavBackend(AbstractBackend):
                     Y=out_frame[:rH],
                     U=out_frame.reshape(rH * 3, rW // 2)[rH * 2 : rH * 2 + rH // 2],
                     V=out_frame.reshape(rH * 3, rW // 2)[rH * 2 + rH // 2 :],
-                    quality=85,
+                    quality=appconfig.mediaprocessing.encode_quality_stream,
                     fastdct=True,
                 )
                 # Alternative approach using turbojpeg. speed is actually the same but simplejpeg comes with turbojpeg libs bundled for windows

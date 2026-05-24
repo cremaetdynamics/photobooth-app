@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Response, status
 from PIL import Image
 
+from ...appconfig import appconfig
 from ...container import container
 from ...database.models import DimensionTypes
 from ...services.config.groups.actions import SingleImageProcessing
@@ -54,7 +55,12 @@ def api_get_preview_image_filtered_without_mediaitem(filter: str):
         )
 
         buffer_preview_pipeline_applied = io.BytesIO()
-        manipulated_image.save(buffer_preview_pipeline_applied, format="jpeg", quality=80, optimize=False)
+        manipulated_image.save(
+            buffer_preview_pipeline_applied,
+            format="jpeg",
+            quality=appconfig.mediaprocessing.encode_quality_filter_preview,
+            optimize=False,
+        )
 
         return Response(
             content=buffer_preview_pipeline_applied.getvalue(),
@@ -85,7 +91,12 @@ def api_get_preview_image_filtered(mediaitem_id: UUID, filter: str):
         manipulated_image = process_image_inner(file_in=thumbnail.filepath, config=config, target=ProcessingTarget.PREVIEW)
 
         buffer_preview_pipeline_applied = io.BytesIO()
-        manipulated_image.save(buffer_preview_pipeline_applied, format="jpeg", quality=80, optimize=False)
+        manipulated_image.save(
+            buffer_preview_pipeline_applied,
+            format="jpeg",
+            quality=appconfig.mediaprocessing.encode_quality_filter_preview,
+            optimize=False,
+        )
 
         return Response(
             content=buffer_preview_pipeline_applied.getvalue(),

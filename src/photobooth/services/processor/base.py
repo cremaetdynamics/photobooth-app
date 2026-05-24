@@ -217,7 +217,7 @@ class JobModelBase(ABC, Generic[T]):
 
         # TODO: get some clever way to scale AND cache?
         # TODO: check if cache-generation checks for size and if already same as target, don't scale, just copy, clever trick done.
-        resize(captured_original, mediaitem.unprocessed, appconfig.mediaprocessing.full_still_length)
+        resize(captured_original, mediaitem.unprocessed, appconfig.mediaprocessing.full_still_length, appconfig.mediaprocessing.encode_quality_scaled)
         process_phase1images(mediaitem.unprocessed, mediaitem)
 
         assert mediaitem.unprocessed.is_file()

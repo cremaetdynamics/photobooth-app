@@ -15,8 +15,8 @@ from .acquisition import AcquisitionService
 from .base import BaseService
 from .collection import MediacollectionService
 from .config.groups.actions import MultiImageJobControl
-from .mediaprocessing.steps.image import PluginFilters
 from .information import InformationService
+from .mediaprocessing.steps.image import PluginFilters
 from .processor.animation import JobModelAnimation
 from .processor.base import Capture, JobModelBase
 from .processor.collage import JobModelCollage

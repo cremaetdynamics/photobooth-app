@@ -259,7 +259,7 @@ class AcquisitionService(BaseService):
         step(context, lambda ctx: None)
         manipulated_image = context.image.convert("RGB") if context.image.mode in ("RGBA", "P") else context.image
         buffer = BytesIO()
-        manipulated_image.save(buffer, format="jpeg", quality=70, optimize=False)
+        manipulated_image.save(buffer, format="jpeg", quality=appconfig.mediaprocessing.encode_quality_stream, optimize=False)
         return buffer.getvalue()
 
     @staticmethod

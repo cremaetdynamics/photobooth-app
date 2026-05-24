@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
 from fastapi.responses import FileResponse
 
+from ...appconfig import appconfig
 from ...container import container
 from ...database.models import DimensionTypes
 from ...services.collection import MAP_DIMENSION_TO_PIXEL
@@ -21,7 +22,7 @@ def api_get_preview_image_filtered(capture_id: UUID, background_tasks: Backgroun
         filepath_in = container.processing_service.get_capture(capture_id).filepath
         filepath_out = Path(NamedTemporaryFile(mode="wb", delete=False, dir="tmp", prefix="approval_img_", suffix=filepath_in.suffix).name)
 
-        resize(filepath_in, filepath_out, MAP_DIMENSION_TO_PIXEL[DimensionTypes.preview])
+        resize(filepath_in, filepath_out, MAP_DIMENSION_TO_PIXEL[DimensionTypes.preview], appconfig.mediaprocessing.encode_quality_scaled)
 
         background_tasks.add_task(lambda path: path.unlink(), filepath_out)
 
